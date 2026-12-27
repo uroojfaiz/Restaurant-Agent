@@ -1,0 +1,109 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Saffron Courtyard | Pakistani and continental, Clifton</title>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--night:#1d0f14;--wine:#6e1f2c;--saffron:#f2a81d;--linen:#fbf8f4;--ink:#2a1a1d;--line:#eadfd6}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.5 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--linen)}
+h1,h2,h3{font-family:'Young Serif',Georgia,serif;font-weight:400}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+.page{margin-right:400px}
+header{min-height:420px;display:flex;flex-direction:column;justify-content:flex-end;padding:48px 40px;color:#fff;background:linear-gradient(#1d0f1433,#1d0f14ee),var(--hero,none) center/cover,var(--night)}
+h1{font-size:clamp(40px,6vw,76px);line-height:1.05}
+header p{max-width:46ch;margin:12px 0 22px}
+.go{background:var(--saffron);border:0;border-radius:40px;padding:11px 22px;font-weight:600;color:var(--night)}
+.go:disabled{opacity:.5}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:8px;overflow:auto;padding:14px 40px;background:var(--linen);border-bottom:1px solid var(--line)}
+nav button{border:1px solid var(--line);background:#fff;border-radius:30px;padding:8px 18px;white-space:nowrap}
+nav .on{background:var(--wine);border-color:var(--wine);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:26px 20px;padding:28px 40px 60px}
+.pic{aspect-ratio:4/3;border-radius:120px 120px 10px 10px;background:var(--wine) center/cover;margin-bottom:10px}
+h3{font-size:18px;line-height:1.25}
+.buy{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.buy button{border:1px solid var(--wine);background:none;color:var(--wine);border-radius:30px;padding:4px 14px}
+.qty{display:flex;gap:10px;align-items:center}
+.tray{position:sticky;bottom:16px;margin:0 40px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--night);color:#fff;padding:12px 14px 12px 24px;border-radius:40px}
+footer{background:var(--night);color:#e9dcd2;padding:32px 40px;font-size:14px}
+.chat{position:fixed;inset:0 0 0 auto;width:400px;z-index:5;display:flex;flex-direction:column;background:#fff;border-left:1px solid var(--line)}
+.bar{display:flex;justify-content:space-between;align-items:center;background:var(--wine);color:#fff;padding:14px 18px}
+.bar button{background:none;border:0;color:#fff;text-decoration:underline}
+.log{flex:1;overflow:auto;padding:18px}
+.msg{width:fit-content;max-width:85%;background:var(--linen);border:1px solid var(--line);border-radius:16px 16px 16px 3px;padding:9px 14px;margin-bottom:10px;white-space:pre-wrap}
+.me{margin-left:auto;background:var(--wine);border-color:var(--wine);color:#fff;border-radius:16px 16px 3px 16px}
+.slip{background:#fff;border:1px solid var(--line);border-top:5px solid var(--saffron);border-radius:8px;padding:14px;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding:3px 0}
+.row b{text-align:right;overflow-wrap:anywhere}
+.slip .go{width:100%;margin-top:12px}
+form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+input{flex:1;min-width:0;border:1px solid var(--line);border-radius:40px;padding:10px 16px;font:inherit}
+.fab{display:none}
+@media(max-width:900px){.page{margin:0}header,footer{padding:32px 18px}nav,.grid{padding-left:18px;padding-right:18px}.tray{margin:0 12px;bottom:80px}
+.grid{grid-template-columns:repeat(2,1fr);gap:20px 12px}.chat{width:100%;display:none}.chat.open{display:flex}.fab{display:block;position:fixed;right:16px;bottom:16px;z-index:4}}
+@media(min-width:901px){.bar .close{display:none}}
+</style></head><body><div id="root"></div>
+<script src="/vendor/react.production.min.js"></script><script src="/vendor/react-dom.production.min.js"></script><script src="/vendor/htm.js"></script>
+<script>
+const {useState,useEffect,useRef}=React, h=htm.bind(React.createElement);
+const post=async(url,body)=>{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Something went wrong. Try again.');return d};
+// Wikipedia article whose lead photo illustrates each dish
+const ART={hero:'Pakistani cuisine',S1:'Corn soup',S2:'Spring roll',S3:'Dahi vada',S4:'Fish finger',M1:'Karahi',M2:'Mutton curry',M3:'Biryani',M4:'Dal makhani',M5:'Barbecue chicken',M6:'Hamburger',M7:'Fettuccine Alfredo',B1:'Chicken tikka',B2:'Seekh kebab',B3:'Malai tikka',R1:'Tandoori roti',R2:'Naan',D1:'Gulab jamun',D2:'Kheer',D3:'Chocolate brownie',K1:'Limonana',K2:'Lassi',K3:'Soft drink',K4:'Bottled water'};
+async function photos(){
+  const url='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=960&pilimit=50&titles='+encodeURIComponent(Object.values(ART).join('|'));
+  const q=(await (await fetch(url)).json()).query, alias={};
+  [...(q.normalized||[]),...(q.redirects||[])].forEach(x=>alias[x.from]=x.to);
+  const found=Object.fromEntries(Object.values(q.pages).map(p=>[p.title,p.thumbnail&&p.thumbnail.source]));
+  return Object.fromEntries(Object.entries(ART).map(([code,t])=>{while(alias[t])t=alias[t];return [code,found[t]]}));
+}
+const GROUPS={S:'Starters',M:'Mains',B:'Barbecue',R:'Breads',D:'Desserts',K:'Drinks'};
+const TITLES={draft:'Check your order',order:'Your order',reservation:'Table booked',complaint:'Complaint recorded'};
+const HELLO=[{role:'assistant',text:'Assalam o alaikum! I can answer questions, take a delivery order, book a table or record a complaint.'}];
+const stored=()=>{try{return JSON.parse(localStorage.chat)||HELLO}catch{return HELLO}};
+
+function Slip({card,add}){
+  const [used,setUsed]=useState(!!card.used),d=card.data;
+  const rows=card.kind==='draft'
+    ?[...d.items.map(i=>[`${i.name} x${i.qty}`,`Rs ${i.price*i.qty}`]),['Delivery',`Rs ${d.fee}`],['Total',`Rs ${d.total}`],['Name',d.name],['Email',d.email],['Address',`${d.address}, ${d.area}`]]
+    :Object.entries(d).map(([k,v])=>[k.replaceAll('_',' '),String(v)]);
+  const confirm=async()=>{setUsed(true);card.used=true;try{const o=await post('/api/confirm',d);
+    add([{role:'assistant',text:`Order placed. Your Order ID is ${o.order_id}`},{card:{kind:'order',data:o}}])}catch(e){setUsed(false);card.used=false;add([{role:'assistant',text:e.message}])}};
+  return h`<div className="slip"><h3>${TITLES[card.kind]}</h3>${rows.map(([k,v],i)=>h`<div className="row" key=${i}><span>${k}</span><b>${v}</b></div>`)}
+    ${card.kind==='draft'&&h`<button className="go" disabled=${used} onClick=${confirm}>${used?'Sent':'Confirm order'}</button>`}</div>`;
+}
+
+function App(){
+  const [log,setLog]=useState(stored),[text,setText]=useState(''),[busy,setBusy]=useState(false),[menu,setMenu]=useState({}),
+        [img,setImg]=useState({}),[tab,setTab]=useState('M'),[tray,setTray]=useState({}),[open,setOpen]=useState(false);
+  const end=useRef();
+  useEffect(()=>{fetch('/api/menu').then(r=>r.json()).then(setMenu).catch(()=>{});photos().then(setImg).catch(()=>{})},[]);
+  useEffect(()=>{try{localStorage.chat=JSON.stringify(log)}catch{}end.current.scrollIntoView({block:'nearest'})},[log,busy,open]);
+  const add=m=>setLog(l=>[...l,...m]);
+  const send=async message=>{message=message.trim();if(!message||busy)return;
+    const history=log.filter(m=>m.text).slice(-10).map(m=>({role:m.role,text:m.text.slice(0,2000)}));
+    setOpen(true);add([{role:'user',text:message}]);setText('');setBusy(true);
+    try{const d=await post('/api/chat',{message,history});add([{role:'assistant',text:d.reply},...d.cards.map(card=>({card}))])}
+    catch(e){add([{role:'assistant',text:e.message}]);setText(message)}setBusy(false)};
+  const change=(c,n)=>setTray(t=>({...t,[c]:Math.min(20,Math.max(0,(t[c]||0)+n))}));
+  const picked=Object.entries(tray).filter(([c,n])=>n&&menu[c]);
+  const total=picked.reduce((s,[c,n])=>s+menu[c].price*n,0);
+  const order=()=>{if(busy)return;send('I want to order: '+picked.map(([c,n])=>`${n} x ${menu[c].name}`).join(', '));setTray({})};
+  const bg=u=>u?{backgroundImage:`url("${u}")`}:{};
+  return h`<${React.Fragment}><div className="page">
+    <header style=${img.hero?{'--hero':`url("${img.hero}")`}:{}}><h1>Saffron Courtyard</h1><p>Karahi, biryani and charcoal barbecue for the whole family. Block 4, Clifton. Open 12 to 11, Fridays from 2.</p>
+      <div><button className="go" onClick=${()=>send('I want to book a table')}>Book a table</button></div></header>
+    <nav>${Object.entries(GROUPS).map(([g,n])=>h`<button key=${g} className=${tab===g?'on':''} onClick=${()=>setTab(g)}>${n}</button>`)}</nav>
+    <div className="grid">${Object.entries(menu).filter(([c])=>c[0]===tab).map(([c,i])=>h`<article key=${c}>
+      <div className="pic" role="img" aria-label=${i.name} style=${bg(img[c])}></div><h3>${i.name}</h3>
+      <div className="buy"><b>Rs ${i.price}</b>${tray[c]?h`<span className="qty"><button aria-label="Remove one" onClick=${()=>change(c,-1)}>-</button>${tray[c]}<button aria-label="Add one" onClick=${()=>change(c,1)}>+</button></span>`
+        :h`<button onClick=${()=>change(c,1)}>Add</button>`}</div></article>`)}</div>
+    ${picked.length>0&&h`<div className="tray"><span>Rs ${total} before delivery</span><button className="go" disabled=${busy} onClick=${order}>Order these</button></div>`}
+    <footer>Dine-in, reservations and home delivery in Clifton, DHA, Saddar and PECHS. All meat is halal. A fictional restaurant for a student project. Photos from Wikipedia are illustrative.</footer></div>
+  <aside className=${'chat '+(open?'open':'')}><div className="bar"><h3>Your host</h3><span><button onClick=${()=>setLog(HELLO)}>Clear</button><button className="close" onClick=${()=>setOpen(false)}>Close</button></span></div>
+    <div className="log" aria-live="polite">${log.map((m,i)=>m.card?h`<${Slip} key=${i} card=${m.card} add=${add}/>`:h`<div key=${i} className=${'msg '+(m.role==='user'?'me':'')}>${m.text}</div>`)}
+      ${busy&&h`<div className="msg">Checking…</div>`}<div ref=${end}></div></div>
+    <form onSubmit=${e=>{e.preventDefault();send(text)}}><input value=${text} maxLength="1000" onChange=${e=>setText(e.target.value)} placeholder="English or Roman Urdu" aria-label="Message"/><button className="go" disabled=${busy}>Send</button></form></aside>
+  <button className="go fab" onClick=${()=>setOpen(true)}>Chat with us</button></>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h`<${App}/>`);
+</script></body></html>
